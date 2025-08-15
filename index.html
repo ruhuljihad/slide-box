@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chuzzle Deluxe-like Game</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #F8F2E2; /* Soft cream background */
+            color: #5C5B5B; /* Darker, soft text */
+            overflow: hidden; /* Prevent scrolling */
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .game-container {
+            background-color: #EFE7D7; /* Slightly darker cream for container */
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2); /* Softer shadow */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 90vw; /* Responsive width */
+            width: 500px; /* Max width for larger screens */
+            box-sizing: border-box;
+        }
+
+        h1 {
+            color: #FFC0CB; /* Pastel Pink for title */
+            margin-bottom: 20px;
+            font-size: 2.2em;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1); /* Softer text shadow */
+        }
+
+        .score-board, .level-display {
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            font-weight: bold;
+            color: #87CEEB; /* Pastel Sky Blue for score/level */
+        }
+
+        .challenge-info {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+            color: #FFA07A; /* Pastel Salmon for challenge info */
+            min-height: 1.2em; /* To prevent layout shifts */
+            text-align: center;
+            font-weight: bold;
+            /* Changed to flex to align icon and text */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .level-bar-container {
+            width: 80%; /* Width of the level bar */
+            height: 20px;
+            background-color: #D3D3D3; /* Light grey for empty bar */
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .level-bar-fill {
+            height: 100%;
+            width: 0%; /* Starts empty */
+            background: linear-gradient(to right, #98FB98, #6BEE6B); /* Pastel Green gradient */
+            border-radius: 10px;
+            transition: width 0.3s ease-out, background 0.3s ease-out; /* Smooth transition for fill and color */
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr); /* 8 columns */
+            grid-template-rows: repeat(8, 1fr); /* 8 rows */
+            gap: 5px; /* Spacing between Chuzzles */
+            border: 5px solid #ADD8E6; /* Pastel Light Blue border for the board */
+            border-radius: 10px;
+            background-color: #F0F8FF; /* AliceBlue for board background */
+            width: clamp(280px, 80vw, 400px); /* Responsive board size */
+            height: clamp(280px, 80vw, 400px);
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.1);
+            touch-action: none; /* Prevent browser default touch actions */
+        }
+
+        .chuzzle {
+            width: 100%;
+            height: 100%;
+            border-radius: 10%; /* Square with slightly rounded corners */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.8em; /* Size for emoji eyes */
+            cursor: grab;
+            transition: transform 0.1s ease-out; /* Smooth movement when dropped */
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.1), 0 3px 6px rgba(0, 0, 0, 0.1); /* Softer shadows */
+            border: 2px solid rgba(255, 255, 255, 0.5); /* Lighter border */
+        }
+
+        /* Pastel Chuzzle colors */
+        .chuzzle-red { background-color: #FFADAD; }    /* Light Coral Pink */
+        .chuzzle-blue { background-color: #A0D9FF; }   /* Light Sky Blue */
+        .chuzzle-green { background-color: #CCEECC; }  /* Light Mint Green */
+        .chuzzle-yellow { background-color: #FFF7AE; } /* Light Pastel Yellow */
+        .chuzzle-purple { background-color: #E0BBE4; } /* Light Lavender */
+        .chuzzle-orange { background-color: #FFD7A0; } /* Light Peach */
+        .chuzzle-brown { background-color: #D2B48C; }  /* Tan (soft brown) */
+
+
+        .chuzzle.empty {
+            background-color: transparent;
+            box-shadow: none;
+            border: none;
+            cursor: default;
+        }
+
+        .chuzzle::before, .chuzzle::after {
+            content: '•'; /* Simple eyes using dots */
+            position: absolute;
+            font-size: 0.3em;
+            color: #5C5B5B; /* Darker eye color for contrast */
+            background-color: white;
+            border-radius: 50%;
+            width: 0.6em;
+            height: 0.6em;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            line-height: 0.6em;
+        }
+
+        .chuzzle::before { left: 20%; top: 30%; }
+        .chuzzle::after { right: 20%; top: 30%; }
+
+        /* Locked Chuzzle specific styles */
+        .chuzzle.locked {
+            border-width: 3px; /* Thicker border for locked */
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.2), 0 0 15px rgba(0, 0, 0, 0.1); /* Softer shadows */
+            cursor: not-allowed;
+        }
+        .chuzzle.locked::before, .chuzzle.locked::after {
+            content: ''; /* Remove default eyes */
+        }
+        .chuzzle.locked::before { /* Lock icon */
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5em; /* Make it visible */
+            color: #333; /* Darker lock color for contrast on pastel background */
+            background: none;
+            width: auto;
+            height: auto;
+            content: '🔒'; /* Unicode lock icon */
+        }
+        .chuzzle.locked::after {
+            content: none; /* Remove right eye */
+        }
+
+        /* Specific border colors for locked Chuzzles based on their pastel color */
+        .chuzzle-red.locked { border-color: #E68A8A; }     /* Darker Pastel Pink */
+        .chuzzle-blue.locked { border-color: #72BEE6; }    /* Darker Pastel Blue */
+        .chuzzle-green.locked { border-color: #9FCF9F; }   /* Darker Pastel Green */
+        .chuzzle-yellow.locked { border-color: #E0DA98; }  /* Darker Pastel Yellow */
+        .chuzzle-purple.locked { border-color: #C0A4C4; }  /* Darker Pastel Lavender */
+        .chuzzle-orange.locked { border-color: #E6B87A; }  /* Darker Pastel Peach */
+        .chuzzle-brown.locked { border-color: #BBA072; }   /* Darker Tan */
+
+
+        /* Animation for matched chuzzles */
+        .chuzzle.matched {
+            animation: fadeOutPop 0.3s ease-out forwards;
+        }
+
+        @keyframes fadeOutPop {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.8; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        /* Message box styling */
+        .message-box {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #ADD8E6; /* Pastel Light Blue for message box */
+            color: #5C5B5B; /* Darker text */
+            padding: 25px 40px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            animation: fadeIn 0.3s ease-out;
+            display: none; /* Hidden by default */
+        }
+
+        .message-box.show {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translate(-50%, -60%); }
+            to { opacity: 1; transform: translate(-50%, -50%); }
+        }
+
+        /* New styles for the small target Chuzzle icon in challenge info */
+        .challenge-target-chuzzle {
+            width: 30px; /* Small size for the icon */
+            height: 30px;
+            display: inline-flex; /* To align with text */
+            vertical-align: middle; /* Align vertically with text */
+            margin-left: 8px; /* Spacing from text */
+            box-shadow: none; /* No extra shadow */
+            /* Inherit border-radius and colors from .chuzzle and .chuzzle-{color} */
+            flex-shrink: 0; /* Prevent shrinking on smaller screens */
+        }
+        /* Ensure eyes are not shown for this icon */
+        .challenge-target-chuzzle::before,
+        .challenge-target-chuzzle::after {
+            content: none; /* No eyes on the target icon */
+        }
+
+
+        /* For smaller screens */
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            .score-board, .level-display {
+                font-size: 1.2em;
+            }
+            .level-bar-container {
+                width: 90%;
+            }
+            .game-board {
+                width: 90vw;
+                height: 90vw;
+                max-width: 350px;
+                max-height: 350px;
+            }
+            .chuzzle {
+                font-size: 1.5em;
+            }
+            .message-box {
+                font-size: 1.2em;
+                padding: 20px 30px;
+            }
+            .challenge-target-chuzzle {
+                width: 25px;
+                height: 25px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>Chuzzle Game</h1>
+        <div class="score-board">Skor: <span id="score">0</span></div>
+        <div class="level-display">Level: <span id="level">1</span></div>
+        <div class="challenge-info" id="challengeInfo"></div> <!-- New element for challenge info -->
+        <div class="level-bar-container">
+            <div id="levelBarFill" class="level-bar-fill"></div>
+        </div>
+        <div class="game-board" id="gameBoard"></div>
+    </div>
+
+    <div id="messageBox" class="message-box"></div>
+
+    <script>
+        // DOM Elements
+        const gameBoard = document.getElementById('gameBoard');
+        const scoreDisplay = document.getElementById('score');
+        const levelDisplay = document.getElementById('level');
+        const levelBarFill = document.getElementById('levelBarFill');
+        const messageBox = document.getElementById('messageBox');
+        const challengeInfo = document.getElementById('challengeInfo'); // New element
+    // Slide sound effect
+    const slideSound = new Audio('Asset/slide.mp3');
+    // Locked sound effect
+    const lockedSound = new Audio('Asset/locked.mp3');
+    lockedSound.volume = 0.5; // Optional: adjust volume
+    // Collapse sound effect
+    const collapseSound = new Audio('Asset/colapse.mp3');
+    collapseSound.volume = 0.5; // Optional: adjust volume
+    slideSound.volume = 0.5; // Optional: adjust volume
+
+    // Level up sound effect
+    const levelUpSound = new Audio('Asset/level-up.mp3');
+    levelUpSound.volume = 0.6;
+
+    // Background music
+    const backgroundMusic = new Audio('Asset/music.mp3');
+    backgroundMusic.loop = true;
+    backgroundMusic.volume = 0.6;
+
+        // Game Constants
+        const BOARD_SIZE = 8;
+        // Updated COLORS for pastel theme
+        const COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'brown'];
+        const CHUZZLE_CLASSES = COLORS.map(color => `chuzzle-${color}`);
+        const LEVEL_UP_BASE_SCORE = 500; // Initial score needed to level up
+        const LEVEL_UP_MULTIPLIER = 1.5; // Multiplier for score requirement in subsequent levels
+        const TARGET_COLOR_POINTS_MULTIPLIER = 3; // New: Multiplier for points on target color matches
+
+        // Map for dynamic level bar colors (pastel gradients)
+        const COLOR_MAP_FOR_BAR = {
+            'red': 'linear-gradient(to right, #FFADAD, #E68A8A)',
+            'blue': 'linear-gradient(to right, #A0D9FF, #72BEE6)',
+            'green': 'linear-gradient(to right, #CCEECC, #9FCF9F)',
+            'yellow': 'linear-gradient(to right, #FFF7AE, #E0DA98)',
+            'purple': 'linear-gradient(to right, #E0BBE4, #C0A4C4)',
+            'orange': 'linear-gradient(to right, #FFD7A0, #E6B87A)',
+            'brown': 'linear-gradient(to right, #D2B48C, #BBA072)'
+        };
+
+        // Game State Variables
+        let board = []; // Stores objects: { color: string, locked: boolean } or null
+        let score = 0;
+        let level = 1;
+        let levelScoreRequirement = LEVEL_UP_BASE_SCORE;
+        let currentLevelScore = 0; // Score accumulated within the current level
+        
+        let levelType = 'normal'; // 'normal', 'locked_chuzzles', 'special_color_match'
+        let targetColor = null; // Used for 'special_color_match' levels
+        let targetColorIndex = 0; // To cycle through COLORS for target color levels
+
+        let isDragging = false;
+        let startX, startY;
+        let startRow, startCol;
+        let selectedElement = null;
+        let initialChuzzleElements = []; // Store initial DOM elements of the row/column being dragged
+
+        // --- Utility Functions ---
+
+        // Function to show messages to the user (instead of alert)
+        function showMessage(msg, duration = 1500) {
+            messageBox.textContent = msg;
+            messageBox.classList.add('show');
+            setTimeout(() => {
+                messageBox.classList.remove('show');
+            }, duration);
+        }
+
+        // Function to create a Chuzzle element
+        function createChuzzleElement(chuzzleData) {
+            const chuzzle = document.createElement('div');
+            if (chuzzleData === null) {
+                chuzzle.classList.add('empty');
+            } else {
+                chuzzle.classList.add('chuzzle', `chuzzle-${chuzzleData.color}`);
+                if (chuzzleData.locked) {
+                    chuzzle.classList.add('locked');
+                    chuzzle.dataset.locked = 'true'; // Add data attribute for easier checking
+                } else {
+                    chuzzle.dataset.locked = 'false';
+                }
+            }
+            return chuzzle;
+        }
+
+        // Function to create a small target Chuzzle icon for the challenge info
+        function createTargetChuzzleIcon(color) {
+            const iconDiv = document.createElement('div');
+            // Use common chuzzle styles and add specific target icon styles
+            iconDiv.classList.add('chuzzle', `chuzzle-${color}`, 'challenge-target-chuzzle');
+            return iconDiv;
+        }
+
+        // Initialize the game board with Chuzzles
+        function initBoard() {
+            score = 0;
+            level = 1;
+            levelScoreRequirement = LEVEL_UP_BASE_SCORE;
+            currentLevelScore = 0;
+            
+            // Reset challenge state for Level 1
+            levelType = 'normal'; 
+            targetColor = null;
+            targetColorIndex = 0;
+
+            updateScoreDisplay();
+            updateLevelDisplay();
+            updateLevelBar(); // Update bar to default green
+            challengeInfo.textContent = "Hancurkan Chuzzle untuk naik level!"; // Default challenge info
+
+            // Fill board randomly with unlocked chuzzles initially
+            board = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(null));
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    board[r][c] = { color: COLORS[Math.floor(Math.random() * COLORS.length)], locked: false };
+                }
+            }
+
+            // Clear any immediate matches that appear during initialization
+            clearInitialMatches().then(() => {
+                // After initial board is clear, then set the challenge for Level 1
+                setChallengeForLevel(level); // This sets up the challenge for the current level
+                renderBoard(); // Render board again after potential locked chuzzles are placed
+                // Initial message already set above
+            });
+        }
+
+        // Sets the challenge for the current level (locked chuzzles or special color match)
+        function setChallengeForLevel(currentLevel) {
+            challengeInfo.innerHTML = ''; // Clear previous challenge info
+            levelBarFill.style.background = COLOR_MAP_FOR_BAR['green']; // Default green for normal/locked levels
+
+            if (currentLevel === 1) {
+                levelType = 'normal';
+                challengeInfo.textContent = "Hancurkan Chuzzle untuk naik level!";
+                // No locked chuzzles for level 1, handled by initial board fill.
+            } else if (currentLevel % 2 === 0) { // Even levels (2, 4, 6...) - Locked Chuzzles
+                levelType = 'locked_chuzzles';
+                const numLockedToPlace = currentLevel / 2; // Level 2: 1, Level 4: 2, etc.
+                challengeInfo.textContent = `Chuzzle Terkunci: ${numLockedToPlace}`;
+                placeLockedChuzzles(numLockedToPlace); // Place locked chuzzles immediately
+            } else { // Odd levels (3, 5, 7...) - Special Color Match
+                levelType = 'special_color_match';
+                targetColor = COLORS[targetColorIndex % COLORS.length];
+                targetColorIndex++;
+                
+                const textSpan = document.createElement('span');
+                textSpan.textContent = "Cocokkan warna: ";
+                challengeInfo.appendChild(textSpan);
+
+                const targetIcon = createTargetChuzzleIcon(targetColor);
+                challengeInfo.appendChild(targetIcon);
+
+                levelBarFill.style.background = COLOR_MAP_FOR_BAR[targetColor]; // Set bar color to target color
+                // No locked chuzzles in this type of level, ensure they are reset
+                removeLockedChuzzles(); // Remove any existing locked chuzzles if transitioning from locked level
+            }
+        }
+
+        // Places specified number of locked chuzzles on the board
+        function placeLockedChuzzles(numLocked) {
+            const availablePositions = [];
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (board[r][c] && !board[r][c].locked) { // Only place on unlocked chuzzles
+                         availablePositions.push({ r, c });
+                    }
+                }
+            }
+
+            // Shuffle available positions and pick 'numLocked' unique spots
+            for (let i = availablePositions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [availablePositions[i], availablePositions[j]] = [availablePositions[j], availablePositions[i]];
+            }
+
+            for (let i = 0; i < numLocked && i < availablePositions.length; i++) {
+                const { r, c } = availablePositions[i];
+                board[r][c].locked = true;
+            }
+        }
+
+        // Removes all locked chuzzles from the board state (called when transitioning to non-locked levels)
+        function removeLockedChuzzles() {
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (board[r][c] && board[r][c].locked) {
+                        board[r][c].locked = false;
+                    }
+                }
+            }
+        }
+
+
+        // Function to clear any matches on the initial board setup
+        async function clearInitialMatches() {
+            let matchesExist;
+            do {
+                matchesExist = false;
+                const initialMatches = findAllMatches(board);
+                if (initialMatches.length > 0) {
+                    matchesExist = true;
+                    initialMatches.forEach(({ r, c }) => {
+                        // Replace matched chuzzles with new random, unlocked ones to avoid new matches
+                        board[r][c] = { color: COLORS[Math.floor(Math.random() * COLORS.length)], locked: false };
+                    });
+                    renderBoard(); // Render the board with changes
+                    await new Promise(resolve => setTimeout(resolve, 100)); // Small delay for visual clarity
+                }
+            } while (matchesExist); // Continue until no more matches are found
+            // Final render is called in initBoard after this promise resolves.
+        }
+
+        // Render the current state of the board to the DOM
+        function renderBoard() {
+            gameBoard.innerHTML = ''; // Clear existing Chuzzles
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const chuzzleElement = createChuzzleElement(board[r][c]);
+                    chuzzleElement.dataset.row = r;
+                    chuzzleElement.dataset.col = c;
+                    gameBoard.appendChild(chuzzleElement);
+                }
+            }
+            attachEventListeners();
+        }
+
+        // Update the score display
+        function updateScoreDisplay() {
+            scoreDisplay.textContent = score;
+        }
+
+        // Update the level display
+        function updateLevelDisplay() {
+            levelDisplay.textContent = level;
+        }
+
+        // Update the level bar fill
+        function updateLevelBar() {
+            const progress = (currentLevelScore / levelScoreRequirement) * 100;
+            levelBarFill.style.width = `${Math.min(100, progress)}%`; // Ensure it doesn't exceed 100%
+        }
+
+
+        // Attach event listeners for drag functionality
+        function attachEventListeners() {
+            gameBoard.querySelectorAll('.chuzzle').forEach(chuzzle => {
+                chuzzle.addEventListener('mousedown', handleDragStart);
+                chuzzle.addEventListener('touchstart', handleDragStart, { passive: false }); // Add passive: false for touch events
+            });
+        }
+
+        // --- Dragging Logic ---
+
+        function handleDragStart(e) {
+            if (isDragging) return; // Prevent multiple drags
+
+            e.preventDefault(); // Prevent default touch behavior (e.g., scrolling, zooming)
+
+            selectedElement = e.target.closest('.chuzzle');
+
+            // If the selected element itself is locked, prevent drag
+            if (selectedElement && selectedElement.dataset.locked === 'true') {
+                // Play locked sound
+                lockedSound.currentTime = 0;
+                lockedSound.play();
+                showMessage("Chuzzle terkunci tidak bisa digeser secara langsung!");
+                return;
+            }
+
+            // Play slide sound immediately on touch/click
+            slideSound.currentTime = 0;
+            slideSound.play();
+
+            startRow = parseInt(selectedElement.dataset.row);
+            startCol = parseInt(selectedElement.dataset.col);
+
+            // Store initial coordinates for delta calculation
+            startX = e.clientX || e.touches[0].clientX;
+            startY = e.clientY || e.touches[0].clientY;
+
+            // Collect all elements in the row and column of the initial click for visual dragging
+            initialChuzzleElements = [];
+            for (let i = 0; i < BOARD_SIZE; i++) {
+                const rowEl = gameBoard.querySelector(`.chuzzle[data-row="${startRow}"][data-col="${i}"]`);
+                if (rowEl) initialChuzzleElements.push(rowEl);
+                const colEl = gameBoard.querySelector(`.chuzzle[data-row="${i}"][data-col="${startCol}"]`);
+                if (colEl && i !== startRow) initialChuzzleElements.push(colEl); // Avoid duplicating the center chuzzle
+            }
+
+            isDragging = true;
+            document.addEventListener('mousemove', handleDragMove);
+            document.addEventListener('mouseup', handleDragEnd);
+            document.addEventListener('touchmove', handleDragMove, { passive: false });
+            document.addEventListener('touchend', handleDragEnd);
+        }
+
+
+        function handleDragMove(e) {
+            if (!isDragging) return;
+            e.preventDefault(); // Prevent scrolling during touch move
+
+            const currentX = e.clientX || e.touches[0].clientX;
+            const currentY = e.clientY || e.touches[0].clientY;
+
+            const deltaX = currentX - startX;
+            const deltaY = currentY - startY;
+
+            // Determine if horizontal or vertical drag, and perform visual translation
+            // Only translate the relevant row/column based on primary direction
+            if (Math.abs(deltaX) > Math.abs(deltaY)) { // Horizontal drag dominant
+                initialChuzzleElements.forEach(el => {
+                    if (parseInt(el.dataset.row) === startRow) {
+                        el.style.transform = `translateX(${deltaX}px)`;
+                    } else {
+                        el.style.transform = ''; // Reset others not in the active row
+                    }
+                });
+            } else { // Vertical drag dominant
+                initialChuzzleElements.forEach(el => {
+                    if (parseInt(el.dataset.col) === startCol) {
+                        el.style.transform = `translateY(${deltaY}px)`;
+                    } else {
+                        el.style.transform = ''; // Reset others not in the active column
+                    }
+                });
+            }
+        }
+
+        function handleDragEnd(e) {
+            if (!isDragging) return;
+
+            isDragging = false;
+            // Clear all temporary transforms
+            initialChuzzleElements.forEach(el => el.style.transform = '');
+            initialChuzzleElements = [];
+
+            // Remove drag event listeners
+            document.removeEventListener('mousemove', handleDragMove);
+            document.removeEventListener('mouseup', handleDragEnd);
+            document.removeEventListener('touchmove', handleDragMove);
+            document.removeEventListener('touchend', handleDragEnd);
+
+            const endX = e.clientX || (e.changedTouches ? e.changedTouches[0].clientX : startX);
+            const endY = e.clientY || (e.changedTouches ? e.changedTouches[0].clientY : startY);
+
+            const deltaX = endX - startX;
+            const deltaY = endY - startY;
+
+            const chuzzleWidth = gameBoard.offsetWidth / BOARD_SIZE;
+            const chuzzleHeight = gameBoard.offsetHeight / BOARD_SIZE;
+
+            let moved = false;
+            let newBoard = JSON.parse(JSON.stringify(board)); // Create a deep copy for checking
+
+            if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > chuzzleWidth / 2) { // Horizontal swipe threshold
+                const numShifts = Math.round(deltaX / chuzzleWidth);
+                if (numShifts !== 0) {
+                    // Check if the row contains a locked chuzzle
+                    const rowHasLocked = board[startRow].some(ch => ch && ch.locked);
+                    if (rowHasLocked) {
+                        // Play locked sound
+                        lockedSound.currentTime = 0;
+                        lockedSound.play();
+                        showMessage("Baris ini tidak bisa digeser karena ada Chuzzle terkunci!");
+                        renderBoard(); // Snap back
+                        return;
+                    }
+                    shiftRow(startRow, numShifts, newBoard);
+                    moved = true;
+                    // Play slide sound for valid row slide
+                    slideSound.currentTime = 0;
+                    slideSound.play();
+                }
+            } else if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > chuzzleHeight / 2) { // Vertical swipe threshold
+                const numShifts = Math.round(deltaY / chuzzleHeight);
+                if (numShifts !== 0) {
+                    // Check if the column contains a locked chuzzle
+                    let colHasLocked = false;
+                    for(let r = 0; r < BOARD_SIZE; r++) {
+                        if (board[r][startCol] && board[r][startCol].locked) {
+                            colHasLocked = true;
+                            break;
+                        }
+                    }
+                    if (colHasLocked) {
+                        // Play locked sound
+                        lockedSound.currentTime = 0;
+                        lockedSound.play();
+                        showMessage("Kolom ini tidak bisa digeser karena ada Chuzzle terkunci!");
+                        renderBoard(); // Snap back
+                        return;
+                    }
+                    shiftColumn(startCol, numShifts, newBoard);
+                    moved = true;
+                    // Play slide sound for valid column slide
+                    slideSound.currentTime = 0;
+                    slideSound.play();
+                }
+            }
+
+            if (moved) {
+                // Check if the move creates any matches on the temporary board
+                const matchesFoundAfterMove = findAllMatches(newBoard);
+                if (matchesFoundAfterMove.length > 0) {
+                    board = newBoard; // Commit the move
+                    renderBoard(); // Re-render the board to its new state
+                    setTimeout(processMatches, 300); // Process matches after a slight delay for visual clarity
+                } else {
+                    showMessage("Tidak ada kecocokan! Coba lagi.");
+                    renderBoard(); // Re-render to snap back if no matches
+                }
+            } else {
+                renderBoard(); // Snap back if no significant move
+            }
+
+            // Stop and remove slide sound after dropping
+            slideSound.pause();
+            slideSound.currentTime = 0;
+        }
+
+        // Shift a row left/right based on numShifts
+        function shiftRow(row, numShifts, targetBoard) {
+            numShifts = numShifts % BOARD_SIZE; // Handle wrapping
+            if (numShifts < 0) numShifts += BOARD_SIZE; // Ensure positive for right shift
+
+            const tempRow = [...targetBoard[row]]; // Copy the row
+            for (let c = 0; c < BOARD_SIZE; c++) {
+                targetBoard[row][c] = tempRow[(c - numShifts + BOARD_SIZE) % BOARD_SIZE];
+            }
+        }
+
+        // Shift a column up/down based on numShifts
+        function shiftColumn(col, numShifts, targetBoard) {
+            numShifts = numShifts % BOARD_SIZE; // Handle wrapping
+            if (numShifts < 0) numShifts += BOARD_SIZE; // Ensure positive for down shift
+
+            const tempCol = Array(BOARD_SIZE);
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                tempCol[r] = targetBoard[r][col];
+            }
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                targetBoard[r][col] = tempCol[(r - numShifts + BOARD_SIZE) % BOARD_SIZE];
+            }
+        }
+
+        // --- Match Processing Logic ---
+
+        // Finds all connected groups of 3 or more same-colored chuzzles
+        function findAllMatches(currentBoard) {
+            const allMatchedCoords = [];
+            // visitedGlobal tracks cells already processed by any group search to avoid duplicates
+            const visitedGlobal = Array(BOARD_SIZE).fill(false).map(() => Array(BOARD_SIZE).fill(false));
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const chuzzleData = currentBoard[r][c];
+                    // Skip if empty or already visited or if chuzzleData is null
+                    if (chuzzleData === null || visitedGlobal[r][c]) {
+                        continue;
+                    }
+
+                    const color = chuzzleData.color;
+                    const currentGroupCoords = []; // Stores coordinates for the current connected group
+                    const queue = [{ r, c }]; // Queue for BFS
+                    visitedGlobal[r][c] = true; // Mark starting cell as visited
+
+                    let head = 0;
+                    while (head < queue.length) {
+                        const { r: currentRow, c: currentCol } = queue[head++];
+                        currentGroupCoords.push({ r: currentRow, c: currentCol });
+
+                        // Define directions for neighbors (Up, Down, Left, Right)
+                        const directions = [
+                            { dr: -1, dc: 0 },
+                            { dr: 1, dc: 0 },
+                            { dr: 0, dc: -1 },
+                            { dr: 0, dc: 1 }
+                        ];
+
+                        for (const dir of directions) {
+                            const nextR = currentRow + dir.dr;
+                            const nextC = currentCol + dir.dc;
+
+                            // Check boundaries, if chuzzle exists, same color, and if not globally visited yet
+                            const nextChuzzleData = currentBoard[nextR] ? currentBoard[nextR][nextC] : null;
+                            if (nextR >= 0 && nextR < BOARD_SIZE &&
+                                nextC >= 0 && nextC < BOARD_SIZE &&
+                                nextChuzzleData && nextChuzzleData.color === color && // Check color of chuzzleData object
+                                !visitedGlobal[nextR][nextC]) {
+                                visitedGlobal[nextR][nextC] = true; // Mark as visited globally
+                                queue.push({ r: nextR, c: nextC }); // Add to queue for further exploration
+                            }
+                        }
+                    }
+
+                    // If the found group has 3 or more chuzzles, add them to the main matched list
+                    if (currentGroupCoords.length >= 3) {
+                        allMatchedCoords.push(...currentGroupCoords);
+                    }
+                }
+            }
+            // allMatchedCoords will automatically contain unique coordinates due to the visitedGlobal array
+            return allMatchedCoords;
+        }
+
+        function processMatches() {
+            const matchedChuzzles = findAllMatches(board);
+
+            if (matchedChuzzles.length > 0) {
+                // Animate and mark for removal
+                matchedChuzzles.forEach(({ r, c }) => {
+                    const el = gameBoard.querySelector(`.chuzzle[data-row="${r}"][data-col="${c}"]`);
+                    if (el) {
+                        el.classList.add('matched');
+                    }
+                });
+
+                // Play collapse sound when chuzzles are collapsing
+                collapseSound.currentTime = 0;
+                collapseSound.play();
+
+                // Wait for animation to finish, then remove and refill
+                setTimeout(() => {
+                    removeMatchedChuzzles(matchedChuzzles);
+                    dropChuzzles();
+                    fillEmptySpaces();
+                    renderBoard();
+                    // After refilling, check for cascading matches (recursive call)
+                    setTimeout(processMatches, 300);
+                }, 300); // Match animation duration
+            }
+        }
+
+        function removeMatchedChuzzles(matchedCoords) { // Renamed param to matchedCoords for clarity
+            matchedCoords.forEach(({ r, c }) => {
+                const chuzzleColor = board[r][c].color; // Get the color before setting to null
+                board[r][c] = null; // Mark as empty
+                score += 10; // Award points to global score for any chuzzle removed
+
+                // Add points to currentLevelScore based on challenge type
+                if (levelType === 'special_color_match') {
+                    if (chuzzleColor === targetColor) {
+                        currentLevelScore += (10 * TARGET_COLOR_POINTS_MULTIPLIER); // Increased points for target color match
+                    }
+                    // Non-target colors still add to global score but not to currentLevelScore
+                } else { // 'normal' or 'locked_chuzzles' level
+                    currentLevelScore += 10; // Standard points for level bar
+                }
+            });
+            updateScoreDisplay();
+            updateLevelBar(); // Update bar after score changes
+
+            // Check for level up
+            if (currentLevelScore >= levelScoreRequirement) {
+                level++;
+                currentLevelScore -= levelScoreRequirement; // Deduct the requirement
+                levelScoreRequirement = Math.floor(levelScoreRequirement * LEVEL_UP_MULTIPLIER); // Increase requirement for next level
+                updateLevelDisplay();
+
+                // Play level up sound
+                levelUpSound.currentTime = 0;
+                levelUpSound.play();
+
+                showMessage(`Level ${level} tercapai!`, 2000);
+
+                // Reset board for new level with new challenges
+                setTimeout(() => {
+                    // 1. Fill board with new unlocked chuzzles
+                    for (let r = 0; r < BOARD_SIZE; r++) {
+                        for (let c = 0; c < BOARD_SIZE; c++) {
+                            board[r][c] = { color: COLORS[Math.floor(Math.random() * COLORS.length)], locked: false };
+                        }
+                    }
+                    // 2. Clear any immediate matches from the new fill
+                    clearInitialMatches().then(() => {
+                        // 3. Set the challenge for the *new* level and place locked chuzzles if needed
+                        setChallengeForLevel(level);
+                        renderBoard(); // Render the board after all changes
+                        updateLevelBar(); // Update bar to new challenge color/state
+                    });
+                }, 500); // Give a small delay after level up message
+            }
+        }
+
+        // Drops chuzzles down to fill empty spaces below them
+        function dropChuzzles() {
+            for (let c = 0; c < BOARD_SIZE; c++) {
+                let emptySpaces = 0;
+                for (let r = BOARD_SIZE - 1; r >= 0; r--) { // Corrected loop condition: BOARD_SIZE - 1 to 0
+                    if (board[r][c] === null) {
+                        emptySpaces++;
+                    } else if (emptySpaces > 0) {
+                        // Move chuzzle down by the number of empty spaces
+                        board[r + emptySpaces][c] = board[r][c];
+                        board[r][c] = null; // Original spot becomes empty
+                    }
+                }
+            }
+        }
+
+        // Fills any remaining empty spaces with new random chuzzles
+        function fillEmptySpaces() {
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (board[r][c] === null) {
+                        board[r][c] = { color: COLORS[Math.floor(Math.random() * COLORS.length)], locked: false };
+                    }
+                }
+            }
+        }
+
+        // --- Game Initialization ---
+        window.onload = function() {
+            // Start background music
+            backgroundMusic.play().catch(() => {
+                // Autoplay might be blocked; can be started on user interaction if needed
+            });
+            initBoard();
+        };
+    </script>
+</body>
+</html>
